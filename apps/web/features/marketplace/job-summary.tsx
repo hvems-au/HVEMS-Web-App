@@ -22,7 +22,7 @@ export function UrgentNotice() {
  * A job exactly as providers see it (MKT-04): the poster's preview and the provider's page both use this,
  * with the data from the same database function, so nothing private can appear here.
  */
-export function JobSummary({ job, fileLinks }: { job: PublicJob; fileLinks?: Map<string, string> }) {
+export function JobSummary({ job, fileLinks, engaged = false }: { job: PublicJob; fileLinks?: Map<string, string>; engaged?: boolean }) {
   const asset = Object.entries(job.shared_asset ?? {});
   const s = JOB_STATUS[job.status];
   return (
@@ -44,7 +44,7 @@ export function JobSummary({ job, fileLinks }: { job: PublicJob; fileLinks?: Map
             {job.postcode ? ` ${job.postcode}` : ""}
             {job.region ? ` · ${job.region}` : ""}
           </dd>
-          <dd className="text-[12.5px] text-ink-subtle">The exact address is shared once an engagement is confirmed.</dd>
+          {engaged ? null : <dd className="text-[12.5px] text-ink-subtle">The exact address is shared once an engagement is confirmed.</dd>}
         </div>
         <div>
           <dt className="text-[12.5px] text-ink-subtle">Posted by</dt>
@@ -103,9 +103,11 @@ export function JobSummary({ job, fileLinks }: { job: PublicJob; fileLinks?: Map
           ))}
         </ul>
       ) : null}
-      <p className="text-[12.5px] text-ink-subtle">
-        Connection fee if a proposal is accepted: {aud(job.fee_cents)} for each party ({job.urgency === "urgent" ? "urgent" : "standard"} job).
-      </p>
+      {engaged ? null : (
+        <p className="text-[12.5px] text-ink-subtle">
+          Connection fee if a proposal is accepted: {aud(job.fee_cents)} for each party ({job.urgency === "urgent" ? "urgent" : "standard"} job).
+        </p>
+      )}
     </div>
   );
 }

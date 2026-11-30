@@ -18,6 +18,7 @@ export function MessageThread({
   portalPath,
   canSend,
   placeholder = "Ask a question about the job",
+  engaged = false,
 }: {
   jobId: string;
   providerId: string;
@@ -25,6 +26,8 @@ export function MessageThread({
   portalPath: string;
   canSend: boolean;
   placeholder?: string;
+  /** On a confirmed engagement nothing is masked any more. */
+  engaged?: boolean;
 }) {
   const router = useRouter();
   const [body, setBody] = React.useState("");
@@ -64,7 +67,7 @@ export function MessageThread({
         >
           <Textarea rows={2} value={body} onChange={(e) => setBody(e.target.value)} maxLength={4000} placeholder={placeholder} aria-label="Message" />
           <div className="flex items-center justify-between gap-3">
-            <p className="text-[12px] text-ink-subtle">Phone numbers, emails and links are hidden until an engagement is confirmed.</p>
+            <p className="text-[12px] text-ink-subtle">{engaged ? "Both of you are told about new messages." : "Phone numbers, emails and links are hidden until an engagement is confirmed."}</p>
             <Button type="submit" size="sm" disabled={busy || !body.trim()}>
               {busy ? <Loader2 className="animate-spin" /> : <Send />} Send
             </Button>
