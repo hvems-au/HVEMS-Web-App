@@ -1,5 +1,5 @@
 import "server-only";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { getJobForProvider, getMyProposal, getPersonNames, listEngagements, listMarketplaceMessages, signMarketplaceFiles, type PublicJob } from "@hvems/api-client";
@@ -47,6 +47,9 @@ export async function ProviderJobScreen({ orgId, jobId, portal }: { orgId: strin
   ]);
   const setting = (k: string, d: number) => Number(validity.data?.find((r) => r.key === k)?.value ?? d) || d;
   const validityDefault = job.urgency === "urgent" ? setting("marketplace.urgent_proposal_validity_default_minutes", 60) : setting("marketplace.proposal_validity_default_hours", 72) * 60;
+  // Once this provider is engaged, the engagement is where the work, address and messages are.
+  const live = engagements.find((e) => e.status !== "cancelled");
+  if (live) redirect(`${portalBase}/engagements/${live.id}`);
   const names = await getPersonNames(db, [...new Set(messages.filter((m) => m.from_provider).map((m) => m.sender_id))]);
   const open = job.status === "open";
   const current = mine?.versions[0] ?? null;

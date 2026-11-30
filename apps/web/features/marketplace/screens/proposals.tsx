@@ -1,7 +1,7 @@
 import "server-only";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { browseMarketplaceJobs, listMyProposals } from "@hvems/api-client";
+import { browseMarketplaceJobs, listEngagements, listMyProposals } from "@hvems/api-client";
 import { formatDateTimeAU } from "@hvems/domain";
 import { can } from "@hvems/permissions";
 import { FilterBar } from "@/components/filter-bar";
@@ -26,8 +26,14 @@ export async function ProposalsScreen({
   const ctx = await loadOrgContext(orgId, portal === "provider" ? ["provider"] : ["company"]);
   if (!can(ctx.capabilities, "provider.jobs.browse") && !can(ctx.capabilities, "provider.proposals.manage")) notFound();
   const db = await createSupabaseServerClient();
-  const [proposals, jobs] = await Promise.all([listMyProposals(db, orgId), browseMarketplaceJobs(db, orgId, { mine: true }).catch(() => [])]);
+  const [proposals, jobs, engagements] = await Promise.all([
+    listMyProposals(db, orgId),
+    browseMarketplaceJobs(db, orgId, { mine: true }).catch(() => []),
+    listEngagements(db, { providerId: orgId }).catch(() => []),
+  ]);
   const jobOf = new Map(jobs.map((j) => [j.id, j]));
+  // An accepted proposal opens its engagement (the work), not the job listing.
+  const engagementFor = new Map(engagements.filter((e) => e.status !== "cancelled").map((e) => [e.proposal_id, e]));
   const statusOf = (p: (typeof proposals)[number]) => proposalStatusNow(p);
   const f = { q: (firstParam(sp.q) ?? "").trim().toLowerCase().slice(0, 60), status: firstParam(sp.status) ?? "", job: firstParam(sp.job) ?? "" };
   const rows = proposals.filter((p) => {
@@ -90,16 +96,18 @@ export async function ProposalsScreen({
               {rows.map((p) => {
                 const j = jobOf.get(p.job_id);
                 const st = PROPOSAL_STATUS[statusOf(p)];
+                const eng = engagementFor.get(p.id);
                 return (
                   <TR key={p.id}>
                     <TD className="max-w-[300px]">
-                      <Link href={`${base}/jobs/${p.job_id}`} className={cn("font-semibold text-ink hover:text-link", STRETCHED_LINK)}>
+                      <Link href={eng ? `${base}/engagements/${eng.id}` : `${base}/jobs/${p.job_id}`} className={cn("font-semibold text-ink hover:text-link", STRETCHED_LINK)}>
                         {j?.title ?? "Job"}
                       </Link>
                       <span className="block text-[12.5px] text-ink-muted">
                         {j ? `Job ${j.number} · ${j.suburb}` : ""}
                         {j?.urgency === "urgent" ? " · Urgent" : ""}
                         {p.version > 1 ? ` · revised ${p.version - 1}×` : ""}
+                        {eng ? ` · Engagement ${eng.number}` : ""}
                       </span>
                     </TD>
                     <TD className="whitespace-nowrap">{p.current ? priceText(p.current) : "—"}</TD>
