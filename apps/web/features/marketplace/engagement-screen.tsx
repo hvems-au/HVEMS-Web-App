@@ -47,6 +47,8 @@ export async function EngagementScreen({ engagementId, ctx, side: wanted, base }
     feeStatus: e.fee_status,
     providerId: e.provider_id,
     canManage,
+    // Only a company that won the job (company portal) assigns its own technicians and schedules.
+    assignable: side === "provider" && base.startsWith("/customer/"),
     safetyAcknowledged: !!e.safety_acknowledged_at,
     safetyAt: when(e.safety_acknowledged_at),
     siteNotes: d.job.site_access_notes ?? null,
