@@ -7,7 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
  *
  *   E2E_PASSWORD=...            the development test accounts' password (never committed)
  *   E2E_COMPANY_URL=...         default http://company.localhost:3000
- *   E2E_PROVIDER_URL=...        default http://provider.localhost:3000
+ *   E2E_PROVIDER_URL=...        default http://market.localhost:3000 (providers use the marketplace)
  *   E2E_<ROLE>_EMAIL=...        override an account (see e2e/helpers.ts)
  *
  * Run: corepack pnpm --filter @hvems/web e2e

@@ -24,7 +24,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ orgI
   const { orgId } = await params;
   const ctx = await loadOrgContext(orgId, ["company", "marketplace_customer"]);
   if (ctx.context.kind === "marketplace_customer")
-    return <MarketplaceCustomerDashboard orgId={orgId} name={ctx.context.organisation_name} canConvert={ctx.context.role === "account_owner"} />;
+    return <MarketplaceCustomerDashboard orgId={orgId} name={ctx.context.organisation_name} canConvert={ctx.context.role === "account_owner"} isProvider={ctx.contexts.some((c) => c.kind === "provider")} />;
   // Technicians start on their own jobs (managers keep the fleet dashboard; My Jobs is in the menu).
   if (isTechnicianOnly(ctx)) redirect(`/customer/${orgId}/my-work`);
 
@@ -254,7 +254,7 @@ export default async function DashboardPage({ params }: { params: Promise<{ orgI
   );
 }
 
-async function MarketplaceCustomerDashboard({ orgId, name, canConvert }: { orgId: string; name: string; canConvert: boolean }) {
+async function MarketplaceCustomerDashboard({ orgId, name, canConvert, isProvider }: { orgId: string; name: string; canConvert: boolean; isProvider: boolean }) {
   const db = await createSupabaseServerClient();
   const [jobs, engagements] = await Promise.all([listMarketplaceJobs(db, orgId).catch(() => []), listEngagements(db, { posterId: orgId }).catch(() => [])]);
   const open = jobs.filter((j) => effectiveJobStatus(j) === "open");
@@ -288,6 +288,22 @@ async function MarketplaceCustomerDashboard({ orgId, name, canConvert }: { orgId
               engagements stay with you, and the equipment you described on jobs can become managed equipment. The first five pieces of equipment are free.
             </p>
             <ConvertToCompanyButton orgId={orgId} />
+          </CardBody>
+        </Card>
+      ) : null}
+      {!isProvider ? (
+        <Card className="mt-5">
+          <CardHeader title="Do this kind of work yourself?" />
+          <CardBody className="flex flex-wrap items-center justify-between gap-3 pt-0">
+            <p className="max-w-[620px] text-[14px] text-ink-muted">
+              Apply to become a provider to find jobs and send proposals. HVEMS checks your ABN, licences and insurance first. You keep this account for
+              posting jobs, and switch between the two from the top bar.
+            </p>
+            <Button asChild variant="secondary">
+              <Link href="/onboarding?as=provider">
+                <Wrench /> Become a provider
+              </Link>
+            </Button>
           </CardBody>
         </Card>
       ) : null}

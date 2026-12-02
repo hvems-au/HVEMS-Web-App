@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { PORTAL_FOR_ORG_KIND, portalForHost, portalHost, portalOrigin, printedDriverUrl, startsWithAny } from "./portals";
+import { PORTAL_FOR_ORG_KIND, PORTAL_INFO, REDIRECT_PORTALS, portalForHost, portalHost, portalOrigin, printedDriverUrl, startsWithAny } from "./portals";
 
 describe("portal hosts", () => {
   afterEach(() => {
@@ -37,10 +37,18 @@ describe("portal hosts", () => {
     expect(printedDriverUrl()).toBe("https://portal.example.com.au");
   });
 
-  it("keeps companies (with their marketplace) separate from marketplace-only customers", () => {
+  it("keeps companies (with their marketplace) separate; marketplace customers and providers share the marketplace", () => {
     expect(PORTAL_FOR_ORG_KIND.company).toBe("company");
     expect(PORTAL_FOR_ORG_KIND.marketplace_customer).toBe("market");
-    expect(PORTAL_FOR_ORG_KIND.provider).toBe("provider");
+    expect(PORTAL_FOR_ORG_KIND.provider).toBe("market");
+    expect(PORTAL_INFO.market.prefixes).toContain("/provider");
+    expect(PORTAL_INFO.provider.orgKinds).toEqual([]);
+  });
+
+  it("redirects the retired provider and operator addresses", () => {
+    expect(REDIRECT_PORTALS.provider).toEqual({ to: "market", prefix: "" });
+    expect(REDIRECT_PORTALS.driver).toEqual({ to: "company", prefix: "/driver" });
+    expect(REDIRECT_PORTALS.market).toBeUndefined();
   });
 
   it("matches whole path segments only", () => {

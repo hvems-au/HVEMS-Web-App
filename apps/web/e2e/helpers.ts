@@ -3,7 +3,8 @@ import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 
 export const COMPANY_URL = process.env.E2E_COMPANY_URL ?? "http://company.localhost:3000";
-export const PROVIDER_URL = process.env.E2E_PROVIDER_URL ?? "http://provider.localhost:3000";
+// Providers sign in on the marketplace (2 Dec 2026).
+export const PROVIDER_URL = process.env.E2E_PROVIDER_URL ?? "http://market.localhost:3000";
 const PASSWORD = process.env.E2E_PASSWORD ?? "";
 
 /** Development test accounts ("Name - Role"). Override any email with E2E_<ROLE>_EMAIL. */

@@ -6,27 +6,31 @@ import { getCurrentPortal } from "@/lib/current-portal";
 import { PORTAL_INFO, portalOrigin, type PortalId } from "@/lib/portals";
 import { Button } from "@/components/ui/button";
 import { getContexts, getStaffContext, requireUser } from "@/lib/session";
+import { firstParam } from "@/lib/utils";
+import { onboardingKinds } from "./kinds";
 import { OnboardingForm } from "./onboarding-form";
 
 export const metadata: Metadata = { title: "Set up your account" };
 
-const INTRO: Partial<Record<PortalId, string>> = {
-  company: "Set up your company to manage your fleet. Your company can also post jobs to the marketplace from here.",
-  market: "Set up your marketplace account to post jobs and engage verified providers.",
-  provider: "Set up your provider business. HVEMS verifies providers before they can submit proposals.",
+const INTRO: Record<string, string> = {
+  company: "Set up your company to manage your fleet. Your company can also post jobs to the marketplace and pitch for work from here.",
+  marketplace_customer: "Set up your marketplace account to post jobs and engage verified providers. You can apply to become a provider later.",
+  provider:
+    "Apply to become a provider. HVEMS checks your ABN, licences and insurance before you can send proposals. Once you're a provider, switch between hiring and providing from the top bar.",
 };
 
 const ELSEWHERE: { portal: PortalId; label: string }[] = [
   { portal: "company", label: "Manage a fleet? Use the company portal" },
-  { portal: "market", label: "Only need a job done? Use the marketplace" },
-  { portal: "provider", label: "Offer services? Use the provider portal" },
+  { portal: "market", label: "Need a job done, or offer services? Use the marketplace" },
 ];
 
-export default async function OnboardingPage() {
+export default async function OnboardingPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser("/onboarding");
-  const [contexts, portal, staff] = await Promise.all([getContexts(), getCurrentPortal(), getStaffContext().catch(() => null)]);
+  const [contexts, portal, staff, sp] = await Promise.all([getContexts(), getCurrentPortal(), getStaffContext().catch(() => null), searchParams]);
   const info = PORTAL_INFO[portal];
   if (info.orgKinds.length === 0) notFound();
+  const kinds = onboardingKinds(portal, contexts, firstParam(sp.as));
+  const applying = kinds.length === 1 && kinds[0] === "provider";
   // HVEMS staff accounts can't belong to a customer organisation: point them to the console instead of a form that would be refused.
   if (staff) {
     return (
@@ -67,9 +71,9 @@ export default async function OnboardingPage() {
           ) : null}
         </div>
         <div className="card px-6 py-8 sm:px-10">
-          <h1 className="text-h1 text-ink">Welcome{user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}</h1>
-          <p className="mt-1 mb-7 text-[15px] text-ink-subtle">{INTRO[portal]}</p>
-          <OnboardingForm kinds={info.orgKinds} />
+          <h1 className="text-h1 text-ink">{applying ? "Become a provider" : `Welcome${user.fullName ? `, ${user.fullName.split(" ")[0]}` : ""}`}</h1>
+          <p className="mt-1 mb-7 text-[15px] text-ink-subtle">{INTRO[kinds[0] ?? "company"]}</p>
+          <OnboardingForm kinds={kinds} />
         </div>
         <ul className="mt-6 flex flex-col gap-1.5 text-center text-[13.5px]">
           {ELSEWHERE.filter((e) => e.portal !== portal).map((e) => (

@@ -1,5 +1,15 @@
 # Development progress log
 
+## 2026-12-02 — Provider portal merged into the marketplace
+**Done**
+- **Three addresses** (ADR-009 amendment): `portal.` (companies), `market.` (marketplace customers and providers), `admin.`. `provider.` redirects (308, same path) to the marketplace.
+- **Marketplace | Provider switch** in the top bar for people with both accounts; the address stays the same.
+- **Becoming a provider:** marketplace users start as customers and apply from the dashboard card or the top bar ("Become a provider"); HVEMS verification as before. Enforced in the onboarding server action.
+- **Engagements:** "Assign and schedule" only for a company that won the job (company portal).
+- Tests: `lib/portals.test.ts`, `app/onboarding/kinds.test.ts`. E2E provider sessions now sign in on `market.`.
+
+**To do outside the code:** add `dev-market.hvems.com.au` (and later `market.hvems.com.au`) to Vercel and to the Supabase Auth redirect allow-list (`/auth/callback**`) if not already there.
+
 ## 2026-11-24 — Company as provider, account closure, report 13, case notes, end-to-end tests
 **Done**
 - Migrations (in the repo; apply in order in the SQL editor): `20261122120000 admin_marketplace_access`, `20261122150000 company_as_provider`, `20261123090000 proposal_gst_inclusive` (applied), `20261124090000 invites_cases_closure` (**to apply**). pgTAP `410`, `420`, `430`.

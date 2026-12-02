@@ -16,7 +16,6 @@ export const metadata: Metadata = { title: "Choose where to work" };
 const CREATE_LABEL: Partial<Record<PortalId, string>> = {
   company: "Create another company",
   market: "Create another marketplace account",
-  provider: "Create another provider account",
 };
 
 function ContextRow({ c, href, external }: { c: MyContext; href: string; external?: boolean }) {
@@ -48,7 +47,7 @@ export default async function SelectContextPage({ searchParams }: { searchParams
   if (here.length === 0 && elsewhere.length === 0) redirect("/onboarding");
   if (here.length === 1 && elsewhere.length === 0 && !reset && !switchFailed) redirect(portalPath(here[0]!));
 
-  const otherPortals = (["company", "market", "provider"] as const)
+  const otherPortals = (["company", "market"] as const)
     .filter((p) => p !== portal)
     .map((p) => ({ portal: p, items: elsewhere.filter((c) => PORTAL_FOR_ORG_KIND[c.kind] === p) }))
     .filter((g) => g.items.length > 0);

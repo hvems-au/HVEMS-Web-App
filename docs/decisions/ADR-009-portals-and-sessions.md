@@ -56,3 +56,12 @@ The company portal (`portal.hvems.com.au`) is now the single sign-in for everyon
   1. A QR scan while someone is already signed in shows "Signed in as …, not you? Switch user" before anything is recorded.
   2. Operator screens sign out after `security.idle_timeout_minutes_operator` (20 minutes, a platform setting).
 - **Unchanged:** the Super Admin console (`admin.`) and the provider portal (`provider.`) stay separate, with their own sessions.
+
+## Amendment (2 Dec 2026, Ahmad): providers join the marketplace — three addresses
+The provider portal is merged into the marketplace. HVEMS now has three app addresses: `admin.` (Super Admin), `portal.` (companies: staff, technicians and Operators) and `market.` (individuals and provider businesses).
+- **Marketplace host** serves `/customer/*` for marketplace-only customers **and** `/provider/*` for providers, with one session. Providers and marketplace customers are one audience (outside marketplace users), so D-06's per-audience sessions still hold: company staff and HVEMS staff keep their own sign-ins.
+- **Switch:** when a person has both a marketplace customer account and a provider account, the top bar shows **Marketplace | Provider**. The host stays the same; only the path changes. Each side is still its own organisation (RLS unchanged).
+- **Becoming a provider:** a new marketplace user starts as a customer (post jobs). To do work they apply from the dashboard or top bar ("Become a provider", `/onboarding?as=provider`), creating a provider organisation that HVEMS verifies before it can send proposals. The onboarding server action refuses a provider account on the marketplace without a customer account (`app/onboarding/kinds.ts`).
+- **Companies** are unchanged: they post jobs and pitch for work from the company portal (O-13) and never use the marketplace host.
+- **Old provider address:** `provider.` (and `dev-provider.`) only redirects (308) to the same path on the marketplace, like `operator.`. Existing provider sessions end; providers sign in again on the marketplace.
+- **Handoffs** now run only between the company portal and the marketplace.

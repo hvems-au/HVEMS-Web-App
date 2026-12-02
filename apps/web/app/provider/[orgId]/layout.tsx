@@ -3,7 +3,7 @@ import { providerNav } from "@/lib/navigation";
 import { getCurrentPortal } from "@/lib/current-portal";
 import { countUnreadNotifications, signOrganisationLogo } from "@hvems/api-client";
 import { loadOrgContext } from "@/lib/session";
-import { currentShellContext, filterNav, toShellContext } from "@/lib/shell-data";
+import { currentShellContext, filterNav, marketRoleSwitch, toShellContext } from "@/lib/shell-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export default async function ProviderLayout({ children, params }: { children: React.ReactNode; params: Promise<{ orgId: string }> }) {
@@ -20,6 +20,7 @@ export default async function ProviderLayout({ children, params }: { children: R
       user={{ fullName: ctx.user.fullName, email: ctx.user.email }}
       current={{ ...currentShellContext(ctx, portal), logoUrl }}
       contexts={ctx.contexts.map((c) => toShellContext(c, portal))}
+      roleSwitch={marketRoleSwitch(ctx, portal)}
       alerts={{ href: `/provider/${orgId}/jobs`, unread, orgId, base: `/provider/${orgId}` }}
       banner={
         ctx.context.status === "suspended" ? (

@@ -30,12 +30,28 @@ export function currentShellContext(ctx: OrgContext, current: PortalId): ShellCo
   return base;
 }
 
+/**
+ * The marketplace's Marketplace / Provider switch. Goes to the person's first
+ * customer and first provider account; providerHref is null until they've
+ * applied to become a provider. Not shown in other portals.
+ */
+export function marketRoleSwitch(ctx: OrgContext, current: PortalId): RoleSwitchData | undefined {
+  if (current !== "market") return undefined;
+  const customer = ctx.context.kind === "marketplace_customer" ? ctx.context : ctx.contexts.find((c) => c.kind === "marketplace_customer");
+  const provider = ctx.context.kind === "provider" ? ctx.context : ctx.contexts.find((c) => c.kind === "provider");
+  return {
+    active: ctx.context.kind === "provider" ? "provider" : "customer",
+    customerHref: customer ? `/customer/${customer.organisation_id}/dashboard` : "/onboarding",
+    providerHref: provider ? `/provider/${provider.organisation_id}/dashboard` : null,
+  };
+}
+
 /** Technicians who don't manage anything start on My Jobs, so the fleet Dashboard isn't for them. */
 export function isTechnicianOnly(ctx: OrgContext): boolean {
   return can(ctx.capabilities, "work_orders.work") && !can(ctx.capabilities, "work_orders.manage") && !can(ctx.capabilities, "assets.manage");
 }
 import type { MyContext } from "@hvems/types";
-import type { ShellContext } from "@/components/shell/app-shell";
+import type { RoleSwitchData, ShellContext } from "@/components/shell/app-shell";
 import type { NavSection } from "@/lib/navigation";
 import { contextHref } from "@/lib/current-portal";
 import type { PortalId } from "@/lib/portals";

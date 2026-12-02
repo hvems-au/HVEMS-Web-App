@@ -31,7 +31,45 @@ export interface AppShellProps {
   banner?: React.ReactNode;
   /** Where the bell goes and how many notifications are unread (company portal). */
   alerts?: { href: string; unread: number; orgId?: string; base?: string };
+  /** Marketplace only: switch between hiring (customer) and providing (provider). */
+  roleSwitch?: RoleSwitchData;
   children: React.ReactNode;
+}
+
+export interface RoleSwitchData {
+  active: "customer" | "provider";
+  customerHref: string;
+  /** Null until the person has applied to become a provider. */
+  providerHref: string | null;
+}
+
+/** Marketplace header switch (decided 2 Dec 2026): the address stays the same, only the dashboard changes. */
+function RoleSwitch({ d }: { d: RoleSwitchData }) {
+  if (!d.providerHref) {
+    return (
+      <Link href="/onboarding?as=provider" className="hidden rounded-full border border-stroke px-3 py-1.5 text-[13px] font-semibold text-ink hover:border-brand sm:inline-flex">
+        Become a provider
+      </Link>
+    );
+  }
+  const tabs = [
+    { key: "customer", label: "Marketplace", href: d.customerHref },
+    { key: "provider", label: "Provider", href: d.providerHref },
+  ] as const;
+  return (
+    <nav aria-label="Switch dashboard" className="flex rounded-full bg-surface-muted p-0.5 text-[13px] font-semibold">
+      {tabs.map((t) => (
+        <Link
+          key={t.key}
+          href={t.href}
+          aria-current={d.active === t.key ? "page" : undefined}
+          className={cn("rounded-full px-3 py-1.5 transition-colors", d.active === t.key ? "bg-surface text-ink shadow-sm" : "text-ink-subtle hover:text-ink")}
+        >
+          {t.label}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 // Which menu groups are open, oldest first (this browser only; a convenience).
@@ -297,7 +335,7 @@ function SidebarBody({ nav, current, contexts, onNavigate }: Pick<AppShellProps,
   );
 }
 
-export function AppShell({ nav, user, current, contexts, banner, alerts, children }: AppShellProps) {
+export function AppShell({ nav, user, current, contexts, banner, alerts, roleSwitch, children }: AppShellProps) {
   const [open, setOpen] = React.useState(false);
   return (
     <div className="min-h-dvh bg-canvas">
@@ -338,6 +376,7 @@ export function AppShell({ nav, user, current, contexts, banner, alerts, childre
             {current.name} <span className="text-ink-subtle">· {current.kindLabel}</span>
           </p>
           <div className="flex items-center gap-2 sm:gap-3">
+            {roleSwitch ? <RoleSwitch d={roleSwitch} /> : null}
             <ThemeSwitcher compact />
             {alerts?.orgId ? (
               <NotificationTray orgId={alerts.orgId} href={alerts.href} unread={alerts.unread} base={alerts.base} />

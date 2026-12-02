@@ -4,7 +4,8 @@ import { createOrganisation } from "@hvems/api-client";
 import { createOrganisationSchema } from "@hvems/validation";
 import { errorState, fieldErrorsFrom, type ActionState } from "@/lib/actions";
 import { getCurrentPortal, portalPathFor } from "@/lib/current-portal";
-import { PORTAL_INFO } from "@/lib/portals";
+import { getContexts } from "@/lib/session";
+import { mayCreateKind } from "./kinds";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export async function createOrganisationAction(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -15,9 +16,10 @@ export async function createOrganisationAction(_prev: ActionState, form: FormDat
     timezone: form.get("timezone") ?? undefined,
   });
   if (!parsed.success) return { status: "error", code: "invalid", message: "Check the highlighted fields.", fieldErrors: fieldErrorsFrom(parsed.error) };
-  // Each portal creates only its own kind of account (ADR-009).
-  if (!PORTAL_INFO[await getCurrentPortal()].orgKinds.includes(parsed.data.kind)) {
-    return { status: "error", code: "wrong_portal", message: "This account type is created in a different portal." };
+  // Each portal creates only its own kind of account (ADR-009); marketplace
+  // users set up a customer account before applying to become a provider.
+  if (!mayCreateKind(await getCurrentPortal(), await getContexts(), parsed.data.kind)) {
+    return { status: "error", code: "wrong_portal", message: "This account type can't be created here." };
   }
   let orgId: string;
   try {

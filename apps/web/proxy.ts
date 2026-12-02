@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { ACTIVITY_COOKIE, encodeActivity, IDLE_DEFAULT_MINUTES, IDLE_LIMIT_COOKIE, isIdleExpired, parseActivity } from "./lib/idle";
-import { AUTH_PREFIXES, PORTAL_INFO, portalForHost, portalOrigin, startsWithAny, type PortalId } from "./lib/portals";
+import { AUTH_PREFIXES, PORTAL_INFO, REDIRECT_PORTALS, portalForHost, portalOrigin, startsWithAny, type PortalId } from "./lib/portals";
 
 /**
  * Runs before every page request (ADR-009):
@@ -61,11 +61,13 @@ export async function proxy(request: NextRequest) {
 
   const info = PORTAL_INFO[portal];
 
-  // The old operator address only redirects to the company portal (same path), so
-  // printed QR labels and bookmarks keep working.
-  if (portal === "driver") {
-    const target = startsWithAny(pathname, ["/driver"]) ? pathname : "/driver";
-    return NextResponse.redirect(new URL(target + request.nextUrl.search, portalOrigin("company")), 308);
+  // Retired addresses only redirect (same path), so printed QR labels, bookmarks
+  // and links in old emails keep working: operator → company portal,
+  // provider → marketplace.
+  const moved = REDIRECT_PORTALS[portal];
+  if (moved) {
+    const target = !moved.prefix || startsWithAny(pathname, [moved.prefix]) ? pathname : moved.prefix;
+    return NextResponse.redirect(new URL(target + request.nextUrl.search, portalOrigin(moved.to)), 308);
   }
   const operatorView = startsWithAny(pathname, ["/driver"]);
 

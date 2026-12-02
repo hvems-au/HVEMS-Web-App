@@ -13,10 +13,12 @@ The HVEMS website stays on `hvems.com.au`. The app runs on Vercel (Sydney) as tw
 | Portal | Production | Development | Setting |
 |---|---|---|---|
 | Company | `portal.hvems.com.au` | `dev-portal.hvems.com.au` | `COMPANY_HOST` |
-| Provider | `provider.hvems.com.au` | `dev-provider.hvems.com.au` | `PROVIDER_HOST` |
-| Operator (printed on QR labels) | `operator.hvems.com.au` | `dev-operator.hvems.com.au` | `DRIVER_HOST` |
+| Marketplace (customers and providers) | `market.hvems.com.au` | `dev-market.hvems.com.au` | `MARKET_HOST` |
 | Super Admin | `admin.hvems.com.au` | `dev-admin.hvems.com.au` | `ADMIN_HOST` |
-| Marketplace (2D, reserved) | `market.hvems.com.au` | `dev-market.hvems.com.au` | `MARKET_HOST` |
+| Provider (redirect only, to the marketplace) | `provider.hvems.com.au` | `dev-provider.hvems.com.au` | `PROVIDER_HOST` |
+| Operator (redirect only, to the company portal) | `operator.hvems.com.au` | `dev-operator.hvems.com.au` | `DRIVER_HOST` |
+
+Users see three addresses (amended 2 Dec 2026): `portal.`, `market.` and `admin.`. The provider and operator addresses stay pointed at Vercel only so old links, bookmarks and printed labels keep working.
 
 QR labels print the operator address of the site they are printed from: test labels from development point at `dev-operator.hvems.com.au` (their codes only exist in the development database). Print labels for real equipment from production. Labels printed on a local machine use the production address.
 

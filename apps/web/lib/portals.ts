@@ -4,8 +4,10 @@
  *
  *   admin     Super Admin console (HVEMS staff only)
  *   company   company organisations; companies also reach the marketplace here
- *   market    marketplace-only customers (post jobs without a fleet)
- *   provider  service providers
+ *   market    the marketplace: marketplace-only customers (post jobs) and
+ *             service providers (find work), with a switch between the two
+ *   provider  retired as a separate portal (2 Dec 2026): providers use the
+ *             marketplace; the old provider host only redirects there
  *   driver    retired as a separate portal (13 Nov 2026): operators sign in on
  *             the company portal (Operator ID + PIN, or a QR label); the old
  *             operator host only redirects there, so printed labels keep working
@@ -66,10 +68,16 @@ export function printedDriverUrl(): string {
 }
 
 /** Which portal an organisation of each kind is used in. */
-export const PORTAL_FOR_ORG_KIND: Record<OrganisationKind, Extract<PortalId, "company" | "market" | "provider">> = {
+export const PORTAL_FOR_ORG_KIND: Record<OrganisationKind, Extract<PortalId, "company" | "market">> = {
   company: "company",
   marketplace_customer: "market",
-  provider: "provider",
+  provider: "market",
+};
+
+/** Retired hosts that only redirect (same path) to the portal that took them over. */
+export const REDIRECT_PORTALS: Partial<Record<PortalId, { to: PortalId; prefix: string }>> = {
+  driver: { to: "company", prefix: "/driver" },
+  provider: { to: "market", prefix: "" },
 };
 
 export interface PortalInfo {
@@ -109,19 +117,20 @@ export const PORTAL_INFO: Record<PortalId, PortalInfo> = {
   market: {
     name: "Marketplace",
     loginTitle: "Marketplace Login",
-    loginSubtitle: "Post a job and hire verified providers. No fleet subscription needed.",
-    orgKinds: ["marketplace_customer"],
+    loginSubtitle: "Post a job and hire verified providers, or find work as a verified provider.",
+    // Marketplace customers and providers share one sign-in; a header switch moves between the two.
+    orgKinds: ["marketplace_customer", "provider"],
     signUp: true,
-    prefixes: ["/customer", "/onboarding", "/select-context", "/account"],
+    prefixes: ["/customer", "/provider", "/onboarding", "/select-context", "/account"],
     home: "/select-context",
   },
   provider: {
     name: "Provider portal",
     loginTitle: "Provider Login",
-    loginSubtitle: "Find jobs, send proposals and manage your work.",
-    orgKinds: ["provider"],
-    signUp: true,
-    prefixes: ["/provider", "/onboarding", "/select-context", "/account"],
+    loginSubtitle: "Providers now sign in on the marketplace.",
+    orgKinds: [],
+    signUp: false,
+    prefixes: [],
     home: "/select-context",
   },
   driver: {

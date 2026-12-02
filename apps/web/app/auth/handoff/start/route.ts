@@ -6,7 +6,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 /** Portals a person can hand off between. The console and driver portal never take part. */
-const SWITCHABLE: readonly PortalId[] = ["company", "market", "provider"];
+const SWITCHABLE: readonly PortalId[] = ["company", "market"];
 
 /**
  * Step 1 of a portal switch (spec §2.7): issue a single-use handoff for the
