@@ -1,5 +1,17 @@
 # Development progress log
 
+## 2026-12-07 (later) — Malware scanning, background exports, provider dashboard
+**Done**
+- Migrations `20261207120000 malware_scanning` (applied), `20261207150000 background_exports` (**to apply**). pgTAP `500`, `510`.
+- **Malware scanning** (DOC-02): new uploads in `documents`, `provider-documents`, `marketplace-files` and `work-order-files` are queued (`file_scans`) and scanned by `/api/files/scan` (pg_cron every 2 minutes, same secret as the email dispatch). Scanner by environment: `MALWARE_SCANNER=clamd` + `CLAMD_HOST`/`CLAMD_PORT` (a ClamAV daemon), or `MALWARE_SCANNER=cloudmersive` + `CLOUDMERSIVE_API_KEY`. Infected: moved to the private `quarantine` bucket, the owner notified (account notice, emailed), security event `malware_quarantined`. Failures retry 5 times. Unset: nothing scanned, nothing blocked.
+- **Background exports** (RPT-05): "Email me a complete export" (Reports, full export card) and "Email me the complete report" (a report over 10,000 rows). `/api/exports/run` (pg_cron every minute) builds it as the requester (a server-side session like the portal handoff, so RLS applies exactly), stores zip parts under 45 MB in the private `exports` bucket, and the requester gets an "Your export is ready" notice and email linking to **Your exports**. Only the requester sees it; downloads are 5-minute links; files deleted after 7 days. Three at a time per person.
+- **Provider dashboard**: work in progress, proposals waiting, matching jobs, verification; a setup checklist from the real state; the next engagements.
+
+**Waiting on information**
+- **Refunds on cancellation** (SoW §5.5/§5.7, CS-32/CS-38): the exact rules (who gets the fee back when the customer or provider cancels, or after an upheld no-show; whether a waiver comes back) aren't in the repository. Refunds work today from the console by hand.
+- **CS-11**: other inspection and condition form types need the client's form register.
+- **Write journeys in E2E** (post, propose, accept, complete) change shared dev data; they stay manual in the tester handover unless a separate test project is set up.
+
 ## 2026-12-07 — Distance matching; recovering pages left open across a release
 **Done**
 - Migration `20261207090000 distance_matching` (applied). pgTAP `490`.
