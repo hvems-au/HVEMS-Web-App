@@ -1,18 +1,21 @@
 # Test report
 
-## Current: 24 Nov 2026 (increments 2A–2D, web)
+## Current: 7 Dec 2026 (increments 2A–2D, web)
 
 | Suite | Command | Result |
 |---|---|---|
-| pgTAP database tests | `pnpm db:test` (CI, Postgres 16) | 804 / 804 pass (43 files, `supabase/tests/010`–`430`) |
-| Unit tests (Vitest) | `pnpm test` | 146 / 146 pass (12 files) |
-| Browser end to end (Playwright) | `E2E_PASSWORD=… corepack pnpm --filter @hvems/web e2e` against a running app | 49 pass, 1 skipped (`portal@` is a Fleet Manager in dev, so the Company Admin menu check skips; set `E2E_COMPANY_ADMIN_EMAIL`) |
+| pgTAP database tests | `pnpm db:test` (CI, Postgres 16) | 1,010 / 1,010 pass (51 files, `supabase/tests/010`–`510`) |
+| Unit tests (Vitest) | `pnpm test` | 167 / 167 pass (17 files) |
+| Browser end to end (Playwright) | `E2E_PASSWORD=… corepack pnpm --filter @hvems/web e2e` against a running app | 59 pass, 1 skipped (`portal@` is a Fleet Manager in dev, so the Company Admin menu check skips; set `E2E_COMPANY_ADMIN_EMAIL`) |
 | TypeScript strict / ESLint / build | `pnpm typecheck` · `pnpm lint` · `pnpm build` (CI) | Pass; 1 expected lint warning (TanStack Table) |
 
+New since 24 Nov: pgTAP 440–510 (email notifications, billing, connection fees, refunds and credits, reports 14–15, distance matching, malware scanning, background exports); Vitest for email rendering, the ClamAV scanner (against a fake clamd, including the EICAR test file), stale-release detection and marketplace onboarding.
+
 ### What the end-to-end suite covers (`apps/web/e2e`)
-- **Sign-in** through the real form for five roles (setup project, sessions reused): Company Admin, Fleet Manager, Technician, Finance, Provider Owner.
+- **Sign-in** through the real form for five roles (setup project, sessions reused): Company Admin, Fleet Manager, Technician, Finance, Provider Owner. Providers sign in on the marketplace address.
 - **Access by role** (`access.spec.ts`): each role's menu shows and hides the right items; a Technician opening `/costs` directly is refused, not just hidden.
-- **Page smoke** (`pages.spec.ts`): 23 company pages and 6 provider pages open without the error screen.
+- **Page smoke** (`pages.spec.ts`): 27 company pages and 9 provider pages open without the error screen, including reports 14–15, Your exports, and Browse jobs with distance filters.
+- **Marketplace address** (`pages.spec.ts`): the provider dashboard shows the Marketplace | Provider switch; the old provider address redirects (308) to the marketplace; an export that isn't yours shows "Page not found".
 - **Accessibility** (`pages.spec.ts`): axe WCAG 2.2 AA scan, no critical issues, on dashboard, equipment, defects, work orders, marketplace, find work and reports.
 - **Phone width** (`@phone`, Pixel 7): the dashboard has no sideways scrolling.
 - **Marketplace privacy** (`marketplace.spec.ts`): a provider sees a sample job's suburb but never its street address before an engagement; a company never sees its own jobs under Find work; proposals have their own filtered page.
@@ -30,9 +33,9 @@ The suite only reads. It skips itself when `E2E_PASSWORD` isn't set, so CI witho
 | 5 | A Critical defect can't be bypassed | pgTAP 020, 080 | ✅ |
 | 6 | Closing work doesn't clear safety defects | pgTAP 430 (completing and closing a work order raised for a Critical defect leaves the defect open and the equipment out of service), 390 (same for an engagement) | ✅ |
 | 7 | Only authorised people clear Critical defects | pgTAP 080 (a technician without Clearance Authority is refused) | ✅ |
-| 8 | Billing calculations follow the scope | Vitest (§5.2, §5.6 examples, GST) | ✅ engine; charging waits on Stripe |
-| 9 | Waivers can't be used twice | Waits on billing (Stripe) | ⏳ |
-| 10 | Payment retries can't create duplicate charges | Waits on billing (Stripe) | ⏳ |
+| 8 | Billing calculations follow the scope | Vitest (§5.2, §5.6 examples, GST); pgTAP 460 (monthly invoices) | ✅ (Stripe sandbox; live keys wait on go-live) |
+| 9 | Waivers can't be used twice | pgTAP 470 (a waiver is reserved for one acceptance and released if it fails) | ✅ |
+| 10 | Payment retries can't create duplicate charges | pgTAP 470 (one active fee attempt per job), 460/480 (claims are single-use); every Stripe call carries an idempotency key from its own record | ✅ |
 | 11 | Simultaneous acceptances can't create two engagements | pgTAP 390 (unique index, concurrent accepts) | ✅ |
 | 12 | Providers can't see protected information before confirmation | pgTAP 380/390 + E2E `marketplace.spec.ts` | ✅ |
 | 13 | Audit history remains intact | pgTAP 010, 170 | ✅ |
