@@ -17,6 +17,7 @@ import {
   PackageCheck,
   Receipt,
   Scale,
+  ShieldAlert,
   ShieldCheck,
   Store,
   TriangleAlert,
@@ -81,6 +82,7 @@ const KINDS: Record<string, NotificationKindMeta> = {
   billing_payment_failed: { label: "Payment failed", icon: CreditCard, tone: "danger", group: "account" },
   billing_restricted: { label: "Account restricted", icon: CreditCard, tone: "danger", group: "account" },
   billing_restored: { label: "Account restored", icon: ShieldCheck, tone: "ok", group: "account" },
+  file_quarantined: { label: "File blocked", icon: ShieldAlert, tone: "danger", group: "account" },
 };
 
 const FALLBACK: NotificationKindMeta = { label: "Notification", icon: Bell, tone: "info", group: "maintenance" };
