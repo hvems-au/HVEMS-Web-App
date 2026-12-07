@@ -4,6 +4,7 @@ import {
   BellRing,
   ClipboardX,
   CreditCard,
+  FileArchive,
   FileClock,
   FileText,
   FileWarning,
@@ -83,6 +84,7 @@ const KINDS: Record<string, NotificationKindMeta> = {
   billing_restricted: { label: "Account restricted", icon: CreditCard, tone: "danger", group: "account" },
   billing_restored: { label: "Account restored", icon: ShieldCheck, tone: "ok", group: "account" },
   file_quarantined: { label: "File blocked", icon: ShieldAlert, tone: "danger", group: "account" },
+  export_ready: { label: "Export", icon: FileArchive, tone: "info", group: "account" },
 };
 
 const FALLBACK: NotificationKindMeta = { label: "Notification", icon: Bell, tone: "info", group: "maintenance" };

@@ -447,7 +447,8 @@ export type NotificationKind =
   | "billing_payment_failed"
   | "billing_restricted"
   | "billing_restored"
-  | "file_quarantined";
+  | "file_quarantined"
+  | "export_ready";
 
 export interface CriticalAlert {
   id: UUID;

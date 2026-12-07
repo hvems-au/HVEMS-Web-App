@@ -5,6 +5,7 @@ import { Archive, ChevronRight, ClipboardCheck } from "lucide-react";
 import { can } from "@hvems/permissions";
 import { PageHeader } from "@/components/shell/page";
 import { Badge, Card } from "@/components/ui/primitives";
+import { RequestExportButton } from "@/features/exports/request-button";
 import { REPORTS, type ReportDef } from "@/features/reports/catalogue";
 import { loadOrgContext } from "@/lib/session";
 import { cn } from "@/lib/utils";
@@ -50,13 +51,22 @@ export default async function ReportsPage({ params }: { params: Promise<{ orgId:
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold text-ink">Full export</span>
               <span className="block text-[13px] text-ink-muted">
-                Every record your company holds, one CSV per type, with the stored documents, photos and invoices (up to 150 MB). Recorded in the audit history.
+                Every record your company holds, one CSV per type, with the stored documents, photos and invoices. Download straight away (up to 10,000 rows per type
+                and 150 MB of files), or have the complete export emailed to you as a link. Recorded in the audit history.
               </span>
             </span>
-            <a href={`${base}/full-export`} className="rounded-[8px] border border-stroke-strong px-3.5 py-2 text-[13.5px] font-medium text-ink hover:bg-surface-hover">
-              Download zip
-            </a>
+            <span className="flex flex-wrap items-center gap-2">
+              <a href={`${base}/full-export`} className="rounded-[8px] border border-stroke-strong px-3.5 py-2 text-[13.5px] font-medium text-ink hover:bg-surface-hover">
+                Download zip
+              </a>
+              <RequestExportButton orgId={orgId} base={`/customer/${orgId}`} kind="full_export" />
+            </span>
           </Card>
+        ) : null}
+        {can(ctx.capabilities, "reports.export") || fullExport ? (
+          <Link href={`/customer/${orgId}/exports`} className="-mt-2 self-end text-[13.5px] font-semibold text-link hover:underline">
+            Your exports
+          </Link>
         ) : null}
         {GROUPS.map((g) => (
           <Card key={g}>

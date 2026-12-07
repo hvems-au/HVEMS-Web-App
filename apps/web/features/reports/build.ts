@@ -6,7 +6,7 @@ import {
   listAssetsForExport,
   listMyProposals,
   REPORT_ROW_LIMIT,
-  reportRows,
+  reportRows as fetchReportRows,
   type HvemsClient,
 } from "@hvems/api-client";
 import { ENGAGEMENT_STATUS, JOB_STATUS, PROPOSAL_STATUS, PROVIDER_CATEGORIES, priceText } from "@/features/marketplace/labels";
@@ -78,8 +78,12 @@ export async function buildReport(
   orgId: string,
   tz: string,
   f: ReportFilters,
-  opts: { seesCosts: boolean },
+  opts: { seesCosts: boolean; rowLimit?: number },
 ): Promise<BuiltReport & { assets: Map<string, AssetInfo> }> {
+  // Every table read below uses this report's row limit (10,000 on screen; more in a background export).
+  const rowLimit = opts.rowLimit ?? REPORT_ROW_LIMIT;
+  const reportRows = <T,>(d: HvemsClient, table: string, select: string, org: string, o: Parameters<typeof fetchReportRows>[4] = {}) =>
+    fetchReportRows<T>(d, table, select, org, { ...o, limit: rowLimit });
   const dayOf = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: tz }) : null);
   const dmy = (iso: string | null | undefined) => (iso ? (iso.length === 10 ? iso.split("-").reverse().join("/") : new Date(iso).toLocaleDateString("en-AU", { timeZone: tz })) : null);
   const dmyt = (iso: string | null | undefined) =>
@@ -858,5 +862,5 @@ export async function buildReport(
     const sum = shown.reduce((s, r) => s + (r.amount ?? 0), 0);
     totals.push({ label: "Total (AUD)", value: (sum / 100).toLocaleString("en-AU", { style: "currency", currency: "AUD" }) });
   }
-  return { columns, rows: shown.map((r) => r.cells), totals, statuses, truncated: rows.length >= REPORT_ROW_LIMIT, assets };
+  return { columns, rows: shown.map((r) => r.cells), totals, statuses, truncated: rows.length >= rowLimit, assets };
 }

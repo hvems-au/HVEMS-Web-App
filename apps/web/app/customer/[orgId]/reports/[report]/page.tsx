@@ -9,6 +9,7 @@ import { FilterBar, type FilterField } from "@/components/filter-bar";
 import { PageHeader } from "@/components/shell/page";
 import { Button } from "@/components/ui/button";
 import { Card, EmptyState, Table, TD, TH, THead, TR } from "@/components/ui/primitives";
+import { RequestExportButton } from "@/features/exports/request-button";
 import { buildReport, parseReportFilters } from "@/features/reports/build";
 import { reportByKey } from "@/features/reports/catalogue";
 import { loadOrgContext } from "@/lib/session";
@@ -147,7 +148,21 @@ export default async function ReportPage({
           </p>
         ) : null}
         {built.truncated ? (
-          <p className="border-t border-stroke px-5 py-3 text-[12.5px] text-warn-ink">More than 10,000 records: narrow the dates to see everything.</p>
+          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-stroke px-5 py-3">
+            <p className="text-[12.5px] text-warn-ink">
+              More than 10,000 records: this page and the CSV stop there. Narrow the dates, or have the complete report emailed to you.
+            </p>
+            {canExport ? (
+              <RequestExportButton
+                orgId={orgId}
+                base={`/customer/${orgId}`}
+                kind="report"
+                reportKey={def.key}
+                filters={Object.fromEntries(Object.entries(f).filter(([, v]) => v))}
+                label="Email me the complete report"
+              />
+            ) : null}
+          </div>
         ) : null}
       </Card>
     </>

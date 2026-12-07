@@ -2146,17 +2146,20 @@ export async function listExpenditure(db: HvemsClient, organisationId: string, r
 // Reports (CS-24): rows read under the person's own permissions (RPT-05)
 // ---------------------------------------------------------------------------
 export const REPORT_ROW_LIMIT = 10000;
+/** Background exports (RPT-05) read up to this many rows per table. */
+export const BACKGROUND_ROW_LIMIT = 250000;
 
-/** Up to REPORT_ROW_LIMIT rows of one table for an organisation, optionally within a date range on one column. */
+/** Up to REPORT_ROW_LIMIT rows (or opts.limit) of one table for an organisation, optionally within a date range on one column. */
 export async function reportRows<T = Record<string, unknown>>(
   db: HvemsClient,
   table: string,
   select: string,
   organisationId: string,
-  opts: { dateColumn?: string; from?: string; to?: string; order?: string } = {},
+  opts: { dateColumn?: string; from?: string; to?: string; order?: string; limit?: number } = {},
 ): Promise<T[]> {
   const out: T[] = [];
-  for (let start = 0; start < REPORT_ROW_LIMIT; start += 1000) {
+  const limit = opts.limit ?? REPORT_ROW_LIMIT;
+  for (let start = 0; start < limit; start += 1000) {
     let q = raw(db).from(table).select(select).eq("organisation_id", organisationId);
     if (opts.dateColumn && opts.from) q = q.gte(opts.dateColumn, opts.from);
     if (opts.dateColumn && opts.to) q = q.lt(opts.dateColumn, opts.to);
@@ -2165,6 +2168,41 @@ export async function reportRows<T = Record<string, unknown>>(
     if (page.length < 1000) break;
   }
   return out;
+}
+
+export type ExportJobStatus = "queued" | "running" | "ready" | "failed" | "expired";
+export interface ExportJobRow {
+  id: string;
+  organisation_id: string;
+  kind: "full_export" | "report";
+  report_key: string | null;
+  filters: Record<string, string>;
+  status: ExportJobStatus;
+  parts: { path: string; bytes: number; label: string }[];
+  rows: number | null;
+  incomplete: boolean;
+  error: string | null;
+  created_at: string;
+  finished_at: string | null;
+  expires_at: string | null;
+}
+
+/** Queue a background export for the signed-in person (RPT-05); returns its id. */
+export async function requestExport(db: HvemsClient, organisationId: string, kind: "full_export" | "report", reportKey: string | null, filters: Record<string, string>): Promise<string> {
+  return unwrap(await raw(db).rpc("request_export", { p_organisation_id: organisationId, p_kind: kind, p_report_key: reportKey, p_filters: filters })) as string;
+}
+
+/** The signed-in person's own exports in an organisation (RLS: only the requester sees them). */
+export async function listMyExports(db: HvemsClient, organisationId: string): Promise<ExportJobRow[]> {
+  return unwrap(
+    await raw(db).from("export_jobs").select("id, organisation_id, kind, report_key, filters, status, parts, rows, incomplete, error, created_at, finished_at, expires_at").eq("organisation_id", organisationId).order("created_at", { ascending: false }).limit(50),
+  ) as ExportJobRow[];
+}
+
+export async function getMyExport(db: HvemsClient, id: string): Promise<ExportJobRow | null> {
+  return unwrap(
+    await raw(db).from("export_jobs").select("id, organisation_id, kind, report_key, filters, status, parts, rows, incomplete, error, created_at, finished_at, expires_at").eq("id", id).maybeSingle(),
+  ) as ExportJobRow | null;
 }
 
 export async function logReportExport(db: HvemsClient, organisationId: string, report: string, rows: number, filters: Record<string, string>): Promise<void> {
