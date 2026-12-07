@@ -2318,6 +2318,8 @@ export interface PublicJob {
   my_proposal?: string | null;
   matches?: boolean;
   block?: string | null;
+  /** Straight-line km from the provider's base suburb to the job's suburb; null when either is unknown. */
+  distance_km?: number | null;
 }
 
 export interface MarketplaceJob {
@@ -2441,6 +2443,8 @@ export interface JobProposal {
     categories: string[] | null;
     regions: string[];
     badges: { kind: string; details: string; checked_at: string; expires_on: string | null }[];
+    /** Straight-line km from the provider's base suburb to the job's suburb. */
+    distance_km?: number | null;
   };
   conflict: boolean;
   terms: ProposalTerms;
@@ -2465,7 +2469,7 @@ export async function getMyProposal(db: HvemsClient, providerId: string, jobId: 
 export async function browseMarketplaceJobs(
   db: HvemsClient,
   providerId: string,
-  f: { q?: string; category?: string; jobType?: string; urgency?: string; region?: string; saved?: boolean; mine?: boolean } = {},
+  f: { q?: string; category?: string; jobType?: string; urgency?: string; region?: string; saved?: boolean; mine?: boolean; withinKm?: number; sort?: "nearest" } = {},
 ): Promise<PublicJob[]> {
   return unwrap(
     await raw(db).rpc("browse_marketplace_jobs", {
@@ -2477,6 +2481,9 @@ export async function browseMarketplaceJobs(
       p_region: f.region || null,
       p_saved_only: !!f.saved,
       p_mine: !!f.mine,
+      // Sent only when used, so browsing keeps working before the distance migration is applied.
+      ...(f.withinKm ? { p_within_km: f.withinKm } : {}),
+      ...(f.sort ? { p_sort: f.sort } : {}),
     }),
   ) as PublicJob[];
 }

@@ -67,7 +67,7 @@ select is(:'pub'::jsonb -> 'shared_asset', '{"make": "Komatsu", "model": "PC200"
 select is(:'pub'::jsonb ->> 'poster', 'Fleet company', 'the poster is hidden by default');
 reset role;
 select tests.authenticate_as(:'buyer');
-select is(public.preview_marketplace_job(:'job'), :'pub'::jsonb - 'saved' - 'invited' - 'block', 'the poster''s preview equals the provider view');
+select is(public.preview_marketplace_job(:'job'), :'pub'::jsonb - 'saved' - 'invited' - 'block' - 'distance_km', 'the poster''s preview equals the provider view');
 reset role;
 
 -- MKT-08: questions are private; contacts are masked and flagged

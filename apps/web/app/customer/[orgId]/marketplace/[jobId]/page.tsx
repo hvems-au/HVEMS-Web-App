@@ -154,6 +154,9 @@ export default async function MarketplaceJobPage({ params }: { params: Promise<{
                           <p className="text-[13px] text-ink-muted">
                             {p.provider.regions.join(", ")}
                             {p.provider.mobile_service ? " · Mobile service" : ""}
+                            {p.provider.distance_km !== null && p.provider.distance_km !== undefined
+                              ? ` · based ${p.provider.distance_km < 2 ? "in the same area" : `about ${p.provider.distance_km} km away`}`
+                              : ""}
                           </p>
                         </div>
                         <div className="flex items-center gap-1.5">

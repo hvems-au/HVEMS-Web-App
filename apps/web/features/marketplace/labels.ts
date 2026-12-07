@@ -46,6 +46,12 @@ export const aud = (cents: number | null | undefined) =>
 
 export const dmy = (iso: string | null | undefined) => (iso ? iso.slice(0, 10).split("-").reverse().join("/") : "—");
 
+/** Straight-line distance between suburb centres: "about 43 km away", "same area" under 2 km. */
+export function distanceText(km: number | null | undefined): string | null {
+  if (km === null || km === undefined) return null;
+  return km < 2 ? "same area" : `about ${km} km away`;
+}
+
 export function budgetText(j: Pick<PublicJob, "budget_min_cents" | "budget_max_cents">): string | null {
   if (j.budget_min_cents === null && j.budget_max_cents === null) return null;
   if (j.budget_min_cents !== null && j.budget_max_cents !== null) return `${aud(j.budget_min_cents)} – ${aud(j.budget_max_cents)}`;

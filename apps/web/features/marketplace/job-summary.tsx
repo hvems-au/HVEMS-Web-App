@@ -1,7 +1,7 @@
 import { AlertTriangle, MapPin, Paperclip } from "lucide-react";
 import type { PublicJob } from "@hvems/api-client";
 import { Badge } from "@/components/ui/primitives";
-import { BADGE_LABELS, JOB_STATUS, JOB_TYPES, PROVIDER_CATEGORIES, SHARE_FIELDS, aud, budgetText, dmy, windowText } from "./labels";
+import { BADGE_LABELS, JOB_STATUS, JOB_TYPES, PROVIDER_CATEGORIES, SHARE_FIELDS, aud, budgetText, distanceText, dmy, windowText } from "./labels";
 
 const ASSET_LABEL: Record<string, string> = { ...Object.fromEntries(SHARE_FIELDS.map((f) => [f.key, f.label])), description: "Description" };
 
@@ -44,6 +44,9 @@ export function JobSummary({ job, fileLinks, engaged = false }: { job: PublicJob
             {job.postcode ? ` ${job.postcode}` : ""}
             {job.region ? ` · ${job.region}` : ""}
           </dd>
+          {distanceText(job.distance_km) ? (
+            <dd className="text-[13px] font-medium text-ink">{distanceText(job.distance_km)} from your base (straight line)</dd>
+          ) : null}
           {engaged ? null : <dd className="text-[12.5px] text-ink-subtle">The exact address is shared once an engagement is confirmed.</dd>}
         </div>
         <div>

@@ -93,7 +93,7 @@ export function ProviderProfileForm({ orgId, profile, regions, canEdit }: { orgI
           <Field label="Postcode" htmlFor="pp-postcode">
             <Input id="pp-postcode" inputMode="numeric" value={p.base_postcode} onChange={(e) => set("base_postcode", e.target.value.replace(/\D/g, "").slice(0, 4))} />
           </Field>
-          <Field label="Radius (km)" htmlFor="pp-radius">
+          <Field label="Radius (km)" htmlFor="pp-radius" hint="Jobs within this distance of your base suburb match you, even outside your regions.">
             <Input id="pp-radius" inputMode="numeric" value={p.radius_km} onChange={(e) => set("radius_km", e.target.value.replace(/\D/g, ""))} placeholder="e.g. 80" />
           </Field>
         </div>

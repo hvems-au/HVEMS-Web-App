@@ -1,5 +1,12 @@
 # Development progress log
 
+## 2026-12-07 — Distance matching; recovering pages left open across a release
+**Done**
+- Migration `20261207090000 distance_matching` (applied). pgTAP `490`.
+- **Distance matching** (CS-27/28): a provider's base suburb and radius now count. A job matches when it's in one of the provider's regions **or** within the radius. New-job alerts say "about N km from your base". Browse jobs has "Within N km" and "Nearest first"; the job page and the poster's proposal list show distances. Distances are straight lines between suburb centres, never street addresses (pgTAP checks the private address is not used).
+- **Suburb data**: `public.postcode_locations`, loaded from Australia Post's licensed **geocoded** postcode file (commercial use needs the licence; the free list is a personal-use PDF without coordinates). `node scripts/data/postcodes-to-sql.mjs <file.csv> <out-dir>` writes upsert SQL to run in the SQL editor. Never commit the licensed file. Until it's loaded, matching stays by region and no distances show.
+- **"HVEMS has been updated"**: a page opened before a release that calls a removed Server Action (e.g. the sign-in page after an idle sign-out) now reloads once instead of showing "Something went wrong" (`lib/stale-deployment.ts`).
+
 ## 2026-12-02 — Provider portal merged into the marketplace
 **Done**
 - **Three addresses** (ADR-009 amendment): `portal.` (companies), `market.` (marketplace customers and providers), `admin.`. `provider.` redirects (308, same path) to the marketplace.

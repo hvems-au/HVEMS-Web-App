@@ -7,13 +7,15 @@ import { can } from "@hvems/permissions";
 import { FilterBar } from "@/components/filter-bar";
 import { PageHeader } from "@/components/shell/page";
 import { Badge, Card, EmptyState, STRETCHED_LINK } from "@/components/ui/primitives";
-import { JOB_STATUS, JOB_TYPES, PROPOSAL_STATUS, PROVIDER_CATEGORIES, budgetText, closesText, type JobType, type ProviderCategory } from "@/features/marketplace/labels";
+import { JOB_STATUS, JOB_TYPES, PROPOSAL_STATUS, PROVIDER_CATEGORIES, budgetText, closesText, distanceText, type JobType, type ProviderCategory } from "@/features/marketplace/labels";
 import { MarketplaceTabs } from "@/features/marketplace/marketplace-tabs";
 import { loadOrgContext } from "@/lib/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { cn, firstParam } from "@/lib/utils";
 
 const VIEWS = { all: "All open jobs", matching: "Matching my services", saved: "Saved" } as const;
+/** "Within N km" choices (from the provider's base suburb). */
+const WITHIN_KM = [10, 25, 50, 100, 200, 500];
 
 /** Provider job search (MKT-06/07): keyword, category, type, urgency, region; saved jobs; my proposals. */
 export async function BrowseJobsScreen({
@@ -37,10 +39,21 @@ export async function BrowseJobsScreen({
     type: firstParam(sp.type) ?? "",
     urgency: firstParam(sp.urgency) ?? "",
     region: firstParam(sp.region) ?? "",
+    within: WITHIN_KM.includes(Number(firstParam(sp.within))) ? String(Number(firstParam(sp.within))) : "",
+    sort: firstParam(sp.sort) === "nearest" ? "nearest" : "",
   };
   const db = await createSupabaseServerClient();
   const [jobs, regions] = await Promise.all([
-    browseMarketplaceJobs(db, orgId, { q: f.q, category: f.category, jobType: f.type, urgency: f.urgency, region: f.region, saved: tab === "saved" }),
+    browseMarketplaceJobs(db, orgId, {
+      q: f.q,
+      category: f.category,
+      jobType: f.type,
+      urgency: f.urgency,
+      region: f.region,
+      saved: tab === "saved",
+      withinKm: f.within ? Number(f.within) : undefined,
+      sort: f.sort === "nearest" ? "nearest" : undefined,
+    }),
     listMarketplaceRegions(db),
   ]);
   const shown = tab === "matching" ? jobs.filter((j) => j.matches) : jobs;
@@ -82,6 +95,8 @@ export async function BrowseJobsScreen({
             { kind: "select", name: "type", label: "Job type", all: "Any type", value: f.type, options: (Object.keys(JOB_TYPES) as JobType[]).map((k) => ({ value: k, label: JOB_TYPES[k] })) },
             { kind: "select", name: "urgency", label: "Urgency", all: "Any", value: f.urgency, options: [{ value: "urgent", label: "Urgent" }, { value: "standard", label: "Standard" }] },
             { kind: "select", name: "region", label: "Region", all: "All regions", value: f.region, options: regions.filter((r) => r.open).map((r) => ({ value: r.code, label: r.name })) },
+            { kind: "select", name: "within", label: "Distance", all: "Any distance", value: f.within, options: WITHIN_KM.map((k) => ({ value: String(k), label: `Within ${k} km` })) },
+            { kind: "select", name: "sort", label: "Sort", all: "Urgent, then newest", value: f.sort, options: [{ value: "nearest", label: "Nearest first" }] },
           ]}
         />
         {shown.length === 0 ? (
@@ -104,6 +119,7 @@ export async function BrowseJobsScreen({
                           <MapPin className="size-3.5" aria-hidden /> {j.suburb}
                           {j.region ? `, ${j.region}` : ""}
                         </span>
+                        {distanceText(j.distance_km) ? <span className="font-medium text-ink">· {distanceText(j.distance_km)}</span> : null}
                         <span>· {PROVIDER_CATEGORIES[j.category]}</span>
                         <span>· {JOB_TYPES[j.job_type]}</span>
                         {budgetText(j) ? <span>· {budgetText(j)}</span> : null}
