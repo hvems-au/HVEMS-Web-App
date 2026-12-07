@@ -33,10 +33,12 @@ select public.request_export(:'org', 'full_export') as job \gset
 select public.request_export(:'org', 'full_export') as job2 \gset
 select public.request_export(:'org', 'full_export') as job3 \gset
 select is(tests.error_code(format($$select public.request_export(%L, 'full_export')$$, :'org')), 'too_many_exports', 'at most three exports being prepared at once');
-select ok(exists (select 1 from public.security_events where event_type = 'export_requested' and organisation_id = :'org'), 'asking is recorded');
 
 -- Only the requester sees an export
 select is((select count(*)::int from public.export_jobs), 3, 'the Owner sees their own three');
+reset role;
+select ok(exists (select 1 from public.security_events where event_type = 'export_requested' and organisation_id = :'org'), 'asking is recorded');
+select tests.authenticate_as(:'owner');
 reset role;
 select tests.authenticate_as(:'fm');
 select is((select count(*)::int from public.export_jobs), 1, 'the Fleet Manager sees only theirs');
