@@ -20,6 +20,8 @@ async function call<T>(fn: MarketplaceRpc, args: Record<string, unknown>, messag
 }
 
 const uuid = z.string().uuid();
+/** Storage paths `<organisation>/<file>`; the database checks the folder belongs to the sender. */
+const attachments = z.array(z.string().trim().min(1).max(300));
 const text = (max: number) => z.string().trim().max(max);
 const cents = z
   .union([z.literal(""), z.coerce.number().min(0).max(100000000)])
@@ -177,8 +179,16 @@ export async function saveJobAction(providerId: string, jobId: string, saved: bo
 }
 
 /** Either side of a thread; `portalPath` is what to refresh. */
-export async function sendMessageAction(jobId: string, providerId: string, body: string, portalPath: string) {
-  return call("send_marketplace_message", { p_job_id: uuid.parse(jobId), p_provider_id: uuid.parse(providerId), p_body: body }, "Message sent", portalPath);
+export async function sendMessageAction(jobId: string, providerId: string, body: string, portalPath: string, files: string[] = []) {
+  const paths = attachments.max(6, "Attach up to 6 files").safeParse(files);
+  if (!paths.success) return { status: "error", code: "invalid", message: paths.error.issues[0]?.message ?? "Check the attachments" } as ActionState;
+  return call(
+    "send_marketplace_message",
+    // Sent only when used, so messaging keeps working before the photos migration is applied.
+    { p_job_id: uuid.parse(jobId), p_provider_id: uuid.parse(providerId), p_body: body, ...(paths.data.length ? { p_files: paths.data } : {}) },
+    "Message sent",
+    portalPath,
+  );
 }
 
 const proposalSchema = z.object({
@@ -198,18 +208,19 @@ const proposalSchema = z.object({
   assumptions: text(2000).optional(),
   note: text(2000).optional(),
   fee_consent: z.boolean(),
+  files: attachments.max(8, "Attach up to 8 files").default([]),
 });
 
 export async function submitProposalAction(providerId: string, jobId: string, input: unknown) {
   const v = proposalSchema.safeParse(input);
   if (!v.success) return { status: "error", code: "invalid", message: v.error.issues[0]?.message ?? "Check the proposal" } as ActionState;
-  const { amount, amount_max, hourly_rate, callout, ...rest } = v.data;
+  const { amount, amount_max, hourly_rate, callout, files, ...rest } = v.data;
   return call(
     "submit_marketplace_proposal",
     {
       p_provider_id: providerId,
       p_job_id: uuid.parse(jobId),
-      p: { ...rest, amount_cents: amount, amount_max_cents: amount_max, hourly_rate_cents: hourly_rate, callout_cents: callout },
+      p: { ...rest, amount_cents: amount, amount_max_cents: amount_max, hourly_rate_cents: hourly_rate, callout_cents: callout, ...(files.length ? { files } : {}) },
     },
     "Proposal submitted",
     `/provider/${providerId}`,

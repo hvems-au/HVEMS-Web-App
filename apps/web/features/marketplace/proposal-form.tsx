@@ -7,6 +7,8 @@ import type { ProposalTerms } from "@hvems/api-client";
 import { Button } from "@/components/ui/button";
 import { Field, FormAlert, Input, Select, Textarea } from "@/components/ui/form";
 import { submitProposalAction } from "./actions";
+import { attachmentName } from "./attachment-gallery";
+import { AttachmentPicker, type PickedFile } from "./attachment-picker";
 import { aud } from "./labels";
 
 const toDollars = (c: number | null | undefined) => (c === null || c === undefined ? "" : (c / 100).toFixed(2).replace(/\.00$/, ""));
@@ -23,6 +25,7 @@ export function ProposalForm({
   feeCents,
   defaults,
   validityDefaultMinutes,
+  fileLinks,
 }: {
   providerId: string;
   jobId: string;
@@ -30,6 +33,8 @@ export function ProposalForm({
   feeCents: number;
   defaults?: ProposalTerms | null;
   validityDefaultMinutes: number;
+  /** Signed links for the files on the current version, to show them as thumbnails. */
+  fileLinks?: Record<string, string>;
 }) {
   const router = useRouter();
   const [f, setF] = React.useState({
@@ -49,6 +54,10 @@ export function ProposalForm({
     note: "",
     fee_consent: false,
   });
+  const [files, setFiles] = React.useState<PickedFile[]>(() =>
+    (defaults?.file_paths ?? []).map((path) => ({ path, file_name: attachmentName(path), content_type: "", preview: fileLinks?.[path] })),
+  );
+  const [uploading, setUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
   const set = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => setF((cur) => ({ ...cur, [k]: v }));
@@ -78,6 +87,7 @@ export function ProposalForm({
           arrival_minutes: urgent ? f.arrival_minutes : "",
           available_from: urgent ? "" : f.available_from,
           available_to: urgent ? "" : f.available_to,
+          files: files.map((x) => x.path),
         });
         setBusy(false);
         if (res.status === "error") return setError(res.message);
@@ -159,6 +169,9 @@ export function ProposalForm({
           <Textarea id="pr-ass" rows={3} value={f.assumptions} onChange={(e) => set("assumptions", e.target.value)} maxLength={2000} />
         </Field>
       </div>
+      <Field label="Photos and documents" htmlFor="pr-files" hint="Up to 8. For example the parts you'll fit, similar work you've done, or a detailed quote (PDF).">
+        <AttachmentPicker id="pr-files" orgId={providerId} files={files} onChange={setFiles} max={8} compact onUploadingChange={setUploading} />
+      </Field>
       {defaults ? (
         <Field label="What changed?" htmlFor="pr-note" hint="Shown to the customer with this revision">
           <Input id="pr-note" value={f.note} onChange={(e) => set("note", e.target.value)} maxLength={2000} />
@@ -171,7 +184,7 @@ export function ProposalForm({
           firm until it expires or I withdraw it.
         </span>
       </label>
-      <Button type="submit" disabled={busy} className="self-start">
+      <Button type="submit" disabled={busy || uploading} className="self-start">
         {busy ? <Loader2 className="animate-spin" /> : null} {defaults ? "Submit revision" : "Submit proposal"}
       </Button>
     </form>

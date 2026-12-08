@@ -28,7 +28,7 @@ export async function EngagementScreen({ engagementId, ctx, side: wanted, base }
     listMarketplaceMessages(db, e.job_id, e.provider_id),
     side === "provider" ? listMembers(db, e.provider_id).catch(() => []) : Promise.resolve([]),
   ]);
-  const links = await signMarketplaceFiles(db, [...d.files.map((f) => f.path), ...e.completion_paths]);
+  const links = await signMarketplaceFiles(db, [...d.files.map((f) => f.path), ...e.completion_paths, ...messages.flatMap((m) => m.file_paths ?? [])]);
   const names = await getPersonNames(db, [...new Set(messages.map((m) => m.sender_id))]);
   const canManage = side === "provider" ? can(ctx.capabilities, "provider.engagements.manage") : can(ctx.capabilities, "marketplace.accept") || can(ctx.capabilities, "marketplace.post");
   const reviewOpen = side === "poster" && !extras.review && ["confirmed_complete", "completed_unconfirmed"].includes(e.status) && withinDays(e.completed_at, 14);
@@ -201,6 +201,8 @@ export async function EngagementScreen({ engagementId, ctx, side: wanted, base }
                 portalPath={base}
                 canSend={e.status !== "cancelled"}
                 engaged
+                uploadOrgId={side === "provider" ? e.provider_id : e.organisation_id}
+                fileLinks={Object.fromEntries(links)}
                 placeholder={`Message ${other.name}`}
                 messages={messages.map((m) => ({
                   id: m.id,
@@ -210,6 +212,7 @@ export async function EngagementScreen({ engagementId, ctx, side: wanted, base }
                   when: when(m.created_at) ?? "",
                   masked: m.masked,
                   clarification: m.is_clarification,
+                  files: m.file_paths ?? [],
                 }))}
               />
             </CardBody>

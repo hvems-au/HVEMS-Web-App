@@ -2432,6 +2432,8 @@ export interface MarketplaceMessage {
   body: string;
   masked: boolean;
   is_clarification: boolean;
+  /** Photos and documents in marketplace-files (absent before the photos migration). */
+  file_paths?: string[];
   created_at: string;
 }
 
@@ -2462,6 +2464,8 @@ export interface ProposalTerms {
   note: string | null;
   fee_cents: number;
   fee_consented_at: string;
+  /** Photos and documents in marketplace-files (absent before the photos migration). */
+  file_paths?: string[];
   created_at: string;
 }
 

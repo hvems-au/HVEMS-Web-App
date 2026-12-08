@@ -24,6 +24,7 @@ import { AcceptProposalButton, JobControls } from "@/features/marketplace/job-co
 import { JobSummary } from "@/features/marketplace/job-summary";
 import { PosterPendingFees } from "@/features/marketplace/fee-controls";
 import { BADGE_LABELS, ENGAGEMENT_STATUS, PROPOSAL_STATUS, aud, availabilityText, dmy, priceText } from "@/features/marketplace/labels";
+import { AttachmentGallery } from "@/features/marketplace/attachment-gallery";
 import { MessageThread } from "@/features/marketplace/message-thread";
 import { loadOrgContext } from "@/lib/session";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -66,6 +67,10 @@ export default async function MarketplaceJobPage({ params }: { params: Promise<{
   const links = await signMarketplaceFiles(
     db,
     files.map((f) => f.path),
+  );
+  // Photos and documents on proposals and in the threads.
+  const replyLinks = Object.fromEntries(
+    await signMarketplaceFiles(db, [...new Set([...proposals.flatMap((p) => p.terms.file_paths ?? []), ...messages.flatMap((m) => m.file_paths ?? [])])]),
   );
   const names = await getPersonNames(db, [...new Set(messages.filter((m) => !m.from_provider).map((m) => m.sender_id))]);
   // Business names for every provider who asked or proposed (database function: organisations aren't readable across tenants).
@@ -215,6 +220,7 @@ export default async function MarketplaceJobPage({ params }: { params: Promise<{
                           )}
                         </dl>
                       ) : null}
+                      {p.terms.file_paths?.length ? <AttachmentGallery files={p.terms.file_paths.map((path) => ({ path }))} links={replyLinks} size="sm" className="mt-2" /> : null}
                       <p className="mt-2 text-[12.5px] text-ink-subtle">
                         {p.provider.badges.map((b) => BADGE_LABELS[b.kind] ?? b.kind).join(" · ") || "No badges"}
                         {p.versions > 1 ? ` · revised ${p.versions - 1} time${p.versions === 2 ? "" : "s"}` : ""}
@@ -323,6 +329,8 @@ export default async function MarketplaceJobPage({ params }: { params: Promise<{
                   portalPath={`/customer/${orgId}`}
                   canSend={open && (canPost || can(ctx.capabilities, "marketplace.accept"))}
                   placeholder="Reply"
+                  uploadOrgId={canPost ? orgId : undefined}
+                  fileLinks={replyLinks}
                   messages={messages
                     .filter((m) => m.provider_id === pid)
                     .map((m) => ({
@@ -333,6 +341,7 @@ export default async function MarketplaceJobPage({ params }: { params: Promise<{
                       when: formatDateTimeAU(new Date(m.created_at), ctx.timezone),
                       masked: m.masked,
                       clarification: m.is_clarification,
+                      files: m.file_paths ?? [],
                     }))}
                 />
               </div>

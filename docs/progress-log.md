@@ -1,5 +1,14 @@
 # Development progress log
 
+## 2026-12-08 — Photos on marketplace jobs, proposals and messages
+**Done**
+- Migration `20261208090000 marketplace_photos` (**to apply**). pgTAP `520`.
+- **Job posts**: "Photos and documents" is now on step 1 (it was a plain "Attachments" field on step 3), with thumbnails and a Share tick per file. The review step and the job page show photos as pictures that open full size; PDFs stay as file links.
+- **Proposals**: providers attach up to 8 photos or PDFs (parts, similar work, a detailed quote). Each revision carries its own list; earlier versions keep theirs. The poster sees them under each proposal.
+- **Messages**: both sides attach up to 6 photos or PDFs to a question, reply or engagement message; a message can be photos only ("Sent an attachment").
+- All files go to `marketplace-files` under the sender's organisation folder, so the malware scan covers them. The database refuses files from another organisation's folder; a file is visible to whoever can see its proposal or message. On a phone, "Add photos" offers the camera.
+- Before the migration is applied, posting job photos works as before; attaching to proposals or messages shows an error.
+
 ## 2026-12-07 (later) — Malware scanning, background exports, provider dashboard
 **Done**
 - Migrations `20261207120000 malware_scanning` (applied), `20261207150000 background_exports` (**to apply**). pgTAP `500`, `510`.

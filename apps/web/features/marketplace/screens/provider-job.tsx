@@ -7,6 +7,7 @@ import { formatDateTimeAU } from "@hvems/domain";
 import { can } from "@hvems/permissions";
 import { PageHeader } from "@/components/shell/page";
 import { Badge, Card, CardBody, CardHeader } from "@/components/ui/primitives";
+import { AttachmentGallery } from "@/features/marketplace/attachment-gallery";
 import { JobSummary } from "@/features/marketplace/job-summary";
 import { PROPOSAL_STATUS, availabilityText, priceText } from "@/features/marketplace/labels";
 import { MessageThread } from "@/features/marketplace/message-thread";
@@ -55,6 +56,10 @@ export async function ProviderJobScreen({ orgId, jobId, portal }: { orgId: strin
   const current = mine?.versions[0] ?? null;
   const editable = !mine || ["active", "withdrawn", "expired"].includes(mine.status);
   const status = mine ? PROPOSAL_STATUS[mine.status] : null;
+  // Photos on this provider's proposal versions and in the thread.
+  const replyLinks = Object.fromEntries(
+    await signMarketplaceFiles(db, [...new Set([...(mine?.versions ?? []).flatMap((v) => v.file_paths ?? []), ...messages.flatMap((m) => m.file_paths ?? [])])]),
+  );
 
   return (
     <>
@@ -99,6 +104,7 @@ export async function ProviderJobScreen({ orgId, jobId, portal }: { orgId: strin
                   <p className="text-ink-muted">
                     {availabilityText(current)} · valid until {formatDateTimeAU(new Date(mine!.valid_until), ctx.timezone)} · version {current.version}
                   </p>
+                  {current.file_paths?.length ? <AttachmentGallery files={current.file_paths.map((path) => ({ path }))} links={replyLinks} size="sm" className="mt-2" /> : null}
                   {mine && mine.status === "active" && canPropose ? (
                     <div className="mt-2">
                       <WithdrawProposalButton providerId={orgId} proposalId={mine.id} />
@@ -115,7 +121,7 @@ export async function ProviderJobScreen({ orgId, jobId, portal }: { orgId: strin
               ) : !canPropose ? (
                 <p className="text-[14px] text-ink-muted">Ask your Provider Owner or Manager to propose.</p>
               ) : editable ? (
-                <ProposalForm providerId={orgId} jobId={job.id} urgent={job.urgency === "urgent"} feeCents={job.fee_cents} defaults={current} validityDefaultMinutes={validityDefault} />
+                <ProposalForm providerId={orgId} jobId={job.id} urgent={job.urgency === "urgent"} feeCents={job.fee_cents} defaults={current} validityDefaultMinutes={validityDefault} fileLinks={replyLinks} />
               ) : null}
               {mine && mine.versions.length > 1 ? (
                 <details className="text-[13.5px]">
@@ -140,6 +146,8 @@ export async function ProviderJobScreen({ orgId, jobId, portal }: { orgId: strin
               providerId={orgId}
               portalPath={portalBase}
               canSend={open}
+              uploadOrgId={orgId}
+              fileLinks={replyLinks}
               messages={messages.map((m) => ({
                 id: m.id,
                 mine: m.from_provider,
@@ -148,6 +156,7 @@ export async function ProviderJobScreen({ orgId, jobId, portal }: { orgId: strin
                 when: formatDateTimeAU(new Date(m.created_at), ctx.timezone),
                 masked: m.masked,
                 clarification: m.is_clarification,
+                files: m.file_paths ?? [],
               }))}
             />
           </CardBody>

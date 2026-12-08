@@ -2,14 +2,14 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowLeft, ArrowRight, Loader2, Paperclip, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Loader2 } from "lucide-react";
 import type { MarketplaceRegion, PublicJob } from "@hvems/api-client";
 import { Button } from "@/components/ui/button";
 import { Field, FormAlert, Input, Select, Textarea } from "@/components/ui/form";
 import { SearchableSelect } from "@/components/ui/searchable-select";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { postJobAction, registerInterestAction } from "./actions";
+import { AttachmentPicker, type PickedFile } from "./attachment-picker";
 import { JobSummary } from "./job-summary";
 import { BADGE_LABELS, JOB_TYPES, PROVIDER_CATEGORIES, SHARE_FIELDS, aud, type JobType, type ProviderCategory } from "./labels";
 
@@ -61,7 +61,7 @@ export function PostJobForm({
     show_poster_name: false,
     invited_only: false,
   });
-  const [files, setFiles] = React.useState<{ path: string; file_name: string; content_type: string; shared: boolean }[]>([]);
+  const [files, setFiles] = React.useState<PickedFile[]>([]);
   const [uploading, setUploading] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [busy, setBusy] = React.useState(false);
@@ -118,25 +118,8 @@ export function PostJobForm({
     poster: f.show_poster_name ? "Your organisation's name" : kind === "company" ? "Fleet company" : "Equipment owner",
     poster_kind: kind,
     fee_cents: f.urgency === "urgent" ? fees.urgent : fees.standard,
-    files: files.filter((x) => x.shared).map((x, i) => ({ id: String(i), file_name: x.file_name, path: x.path })),
+    files: files.filter((x) => x.shared !== false).map((x, i) => ({ id: String(i), file_name: x.file_name, path: x.path })),
   };
-
-  async function addFiles(list: FileList | null) {
-    if (!list?.length) return;
-    setUploading(true);
-    const db = getSupabaseBrowserClient();
-    for (const file of Array.from(list).slice(0, 10 - files.length)) {
-      if (file.size > 25 * 1024 * 1024) {
-        toast.error(`${file.name} is larger than 25 MB`);
-        continue;
-      }
-      const path = `${orgId}/${crypto.randomUUID()}-${file.name.replace(/[^\w.\-]+/g, "_").slice(-80)}`;
-      const { error: e } = await db.storage.from("marketplace-files").upload(path, file, { contentType: file.type || undefined, upsert: false });
-      if (e) toast.error(`${file.name} didn't upload. Use a PDF or photo.`);
-      else setFiles((cur) => [...cur, { path, file_name: file.name, content_type: file.type, shared: true }]);
-    }
-    setUploading(false);
-  }
 
   return (
     <div className="flex flex-col gap-5">
@@ -163,6 +146,9 @@ export function PostJobForm({
           </Field>
           <Field label="What needs doing?" htmlFor="pj-desc" required>
             <Textarea id="pj-desc" rows={5} value={f.description} onChange={(e) => set("description", e.target.value)} maxLength={4000} />
+          </Field>
+          <Field label="Photos and documents" htmlFor="pj-files" hint="Up to 10 photos or PDFs, 25 MB each. Untick Share to keep a file private until you engage a provider.">
+            <AttachmentPicker id="pj-files" orgId={orgId} files={files} onChange={setFiles} max={10} showShare onUploadingChange={setUploading} />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <Field label="Service needed" htmlFor="pj-cat" required>
@@ -321,26 +307,6 @@ export function PostJobForm({
           <Field label="Site access and safety instructions" htmlFor="pj-site" hint="Private: shared only with the provider you engage">
             <Textarea id="pj-site" rows={3} value={f.site_access_notes} onChange={(e) => set("site_access_notes", e.target.value)} maxLength={2000} placeholder="e.g. Sign in at the gatehouse; hi-vis and steel caps" />
           </Field>
-          <Field label="Attachments" htmlFor="pj-files" hint="PDF or photos. Untick 'Share' to keep a file private until engagement">
-            <Input id="pj-files" type="file" multiple accept=".pdf,image/*" disabled={uploading || files.length >= 10} onChange={(e) => addFiles(e.target.files)} className="h-auto py-2" />
-          </Field>
-          {files.length ? (
-            <ul className="flex flex-col gap-1.5">
-              {files.map((x) => (
-                <li key={x.path} className="flex items-center gap-3 text-[13.5px]">
-                  <Paperclip className="size-4 text-ink-muted" aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{x.file_name}</span>
-                  <label className="flex items-center gap-1.5">
-                    <input type="checkbox" checked={x.shared} onChange={(e) => setFiles((cur) => cur.map((y) => (y.path === x.path ? { ...y, shared: e.target.checked } : y)))} className="size-4 accent-[var(--brand)]" />
-                    Share
-                  </label>
-                  <button type="button" aria-label={`Remove ${x.file_name}`} onClick={() => setFiles((cur) => cur.filter((y) => y.path !== x.path))}>
-                    <X className="size-4" />
-                  </button>
-                </li>
-              ))}
-            </ul>
-          ) : null}
           <div className="flex flex-col gap-2">
             <label className="flex items-center gap-2 text-[14px]">
               <input type="checkbox" checked={f.show_poster_name} onChange={(e) => set("show_poster_name", e.target.checked)} className="size-4 accent-[var(--brand)]" /> Show our name to providers
@@ -357,7 +323,7 @@ export function PostJobForm({
           <p className="text-[14px] text-ink-muted">This is exactly what providers will see. The address, site instructions and unshared files stay private until you confirm an engagement.</p>
           <div className="rounded-[12px] border border-stroke p-4">
             <p className="mb-3 text-[17px] font-semibold text-ink">{preview.title}</p>
-            <JobSummary job={preview} />
+            <JobSummary job={preview} fileLinks={new Map(files.flatMap((x) => (x.preview ? [[x.path, x.preview] as const] : [])))} />
           </div>
           <p className="rounded-[10px] border border-stroke bg-surface-muted p-3 text-[14px]">
             If you accept a proposal, the connection fee is <strong>{aud(preview.fee_cents)}</strong>
@@ -373,6 +339,7 @@ export function PostJobForm({
         {step < 3 ? (
           <Button
             type="button"
+            disabled={uploading}
             onClick={() => {
               const e = check(step);
               setError(e);
@@ -384,11 +351,11 @@ export function PostJobForm({
         ) : (
           <Button
             type="button"
-            disabled={busy}
+            disabled={busy || uploading}
             onClick={async () => {
               setError(null);
               setBusy(true);
-              const res = await postJobAction(orgId, { ...f, work_order_id: prefill?.workOrderId, files });
+              const res = await postJobAction(orgId, { ...f, work_order_id: prefill?.workOrderId, files: files.map(({ path, file_name, content_type, shared }) => ({ path, file_name, content_type, shared: shared !== false })) });
               setBusy(false);
               if (res.status === "error") return setError(res.message);
               toast.success("Job posted. Matching providers have been alerted.");

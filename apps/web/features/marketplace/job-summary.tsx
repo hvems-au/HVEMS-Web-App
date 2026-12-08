@@ -1,6 +1,7 @@
-import { AlertTriangle, MapPin, Paperclip } from "lucide-react";
+import { AlertTriangle, MapPin } from "lucide-react";
 import type { PublicJob } from "@hvems/api-client";
 import { Badge } from "@/components/ui/primitives";
+import { AttachmentGallery } from "./attachment-gallery";
 import { BADGE_LABELS, JOB_STATUS, JOB_TYPES, PROVIDER_CATEGORIES, SHARE_FIELDS, aud, budgetText, distanceText, dmy, windowText } from "./labels";
 
 const ASSET_LABEL: Record<string, string> = { ...Object.fromEntries(SHARE_FIELDS.map((f) => [f.key, f.label])), description: "Description" };
@@ -89,23 +90,7 @@ export function JobSummary({ job, fileLinks, engaged = false }: { job: PublicJob
           </dl>
         </div>
       ) : null}
-      {job.files.length ? (
-        <ul className="flex flex-wrap gap-2">
-          {job.files.map((f) => (
-            <li key={f.id}>
-              {fileLinks?.get(f.path) ? (
-                <a href={fileLinks.get(f.path)} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-stroke-strong px-3 py-1 text-[13px] text-link hover:underline">
-                  <Paperclip className="size-3.5" aria-hidden /> {f.file_name}
-                </a>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-stroke-strong px-3 py-1 text-[13px]">
-                  <Paperclip className="size-3.5" aria-hidden /> {f.file_name}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <AttachmentGallery files={job.files} links={fileLinks} />
       {engaged ? null : (
         <p className="text-[12.5px] text-ink-subtle">
           Connection fee if a proposal is accepted: {aud(job.fee_cents)} for each party ({job.urgency === "urgent" ? "urgent" : "standard"} job).
