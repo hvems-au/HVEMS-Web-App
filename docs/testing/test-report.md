@@ -4,12 +4,12 @@
 
 | Suite | Command | Result |
 |---|---|---|
-| pgTAP database tests | `pnpm db:test` (CI, Postgres 16) | 1,010 / 1,010 pass (51 files, `supabase/tests/010`–`510`) |
-| Unit tests (Vitest) | `pnpm test` | 167 / 167 pass (17 files) |
+| pgTAP database tests | `pnpm db:test` (CI, Postgres 16) | 1,024 / 1,024 pass (52 files, `supabase/tests/010`–`520`) |
+| Unit tests (Vitest) | `pnpm test` | 169 / 169 pass (18 files) |
 | Browser end to end (Playwright) | `E2E_PASSWORD=… corepack pnpm --filter @hvems/web e2e` against a running app | 59 pass, 1 skipped (`portal@` is a Fleet Manager in dev, so the Company Admin menu check skips; set `E2E_COMPANY_ADMIN_EMAIL`) |
 | TypeScript strict / ESLint / build | `pnpm typecheck` · `pnpm lint` · `pnpm build` (CI) | Pass; 1 expected lint warning (TanStack Table) |
 
-New since 24 Nov: pgTAP 440–510 (email notifications, billing, connection fees, refunds and credits, reports 14–15, distance matching, malware scanning, background exports); Vitest for email rendering, the ClamAV scanner (against a fake clamd, including the EICAR test file), stale-release detection and marketplace onboarding.
+New since 24 Nov: pgTAP 440–520 (email notifications, billing, connection fees, refunds and credits, reports 14–15, distance matching, malware scanning, background exports, marketplace photos); Vitest for email rendering, the ClamAV scanner (against a fake clamd, including the EICAR test file), stale-release detection and marketplace onboarding.
 
 ### What the end-to-end suite covers (`apps/web/e2e`)
 - **Sign-in** through the real form for five roles (setup project, sessions reused): Company Admin, Fleet Manager, Technician, Finance, Provider Owner. Providers sign in on the marketplace address.

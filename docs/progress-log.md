@@ -2,7 +2,7 @@
 
 ## 2026-12-08 — Photos on marketplace jobs, proposals and messages
 **Done**
-- Migration `20261208090000 marketplace_photos` (**to apply**). pgTAP `520`.
+- Migration `20261208090000 marketplace_photos` (applied). pgTAP `520`.
 - **Job posts**: "Photos and documents" is now on step 1 (it was a plain "Attachments" field on step 3), with thumbnails and a Share tick per file. The review step and the job page show photos as pictures that open full size; PDFs stay as file links.
 - **Proposals**: providers attach up to 8 photos or PDFs (parts, similar work, a detailed quote). Each revision carries its own list; earlier versions keep theirs. The poster sees them under each proposal.
 - **Messages**: both sides attach up to 6 photos or PDFs to a question, reply or engagement message; a message can be photos only ("Sent an attachment").
